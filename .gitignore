@@ -1,0 +1,11 @@
+# Machine files stay private
+*.nc
+
+node_modules/
+test-results/
+playwright-report/
+.DS_Store
+
+# Local working notes
+tasks/
+.claude/settings.local.json

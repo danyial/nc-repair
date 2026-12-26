@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NC Repair</title>
+<style>
+:root{--bg:#e9eeea;--panel:#fff;--ink:#14241b;--mute:#546259;--line:#cfd8d2;--acc:#9c4f24;--accInk:#fff;--ok:#14623a;--bad:#c4202b;--badbg:#fcebec;--soft:#faf1eb;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a14;--panel:#17251d;--ink:#e8eeea;--mute:#9fb0a6;--line:#2d4035;--acc:#e09a6c;--accInk:#21100a;--ok:#6cc894;--bad:#ff7d84;--badbg:#3a2022;--soft:#2b2a22}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 12px}
+button:hover:not(:disabled){border-color:var(--mute)}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0}
+#fname{color:var(--mute);flex:1 1 160px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#start{flex:1;display:grid;place-items:center;padding:24px}
+#drop{max-width:560px;width:100%;border:2px dashed var(--mute);border-radius:12px;background:var(--panel);padding:44px 28px;text-align:center}
+#drop h2{font-size:24px;margin:0 0 8px;text-wrap:balance}#drop p{color:var(--mute);margin:0 0 20px}
+body.over #drop,body.over #stage{outline:3px solid var(--acc);outline-offset:-3px}
+#msg{color:var(--bad);margin:16px 0 0;font-weight:600}#msg:empty{display:none}
+#work{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#view{display:flex;flex-direction:column;min-width:0;min-height:0}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:6px 0 0 6px;margin:0}.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+#bar label{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}
+#bar select,#bar input{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:6px 8px;color:var(--ink);max-width:270px}#bar input{width:78px}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#0a2617}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#split{position:absolute;top:0;bottom:0;width:28px;margin-left:-14px;cursor:ew-resize;touch-action:none;background:none;border:0;padding:0}
+#split:before{content:"";position:absolute;inset:0 13px;background:#fff}
+#split:after{content:"◂ ▸";position:absolute;top:50%;left:-6px;width:40px;height:28px;margin-top:-14px;border-radius:14px;background:#fff;color:#17211d;font-size:12px;line-height:28px;text-align:center}
+.tag{position:absolute;top:10px;background:#17211d;color:#fff;font-size:13px;padding:3px 9px;border-radius:4px;pointer-events:none}
+#tagL{left:10px}#tagR{right:10px}
+#zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}#zoom button{min-width:38px}
+#side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#sum{padding:14px 16px;border-bottom:1px solid var(--line)}
+#sum h2{margin:0;font-size:18px}#sum p{margin:4px 0 0;color:var(--mute);font-size:14px}
+#warn{margin:8px 0 0;padding:8px 10px;background:var(--badbg);border-radius:6px;font-size:14px}
+#list{flex:1;overflow:auto;margin:0;padding:0;list-style:none}
+#list li{padding:14px 16px;border-bottom:1px solid var(--line)}
+#list li.on{background:var(--soft);box-shadow:inset 3px 0 var(--acc)}
+.top{display:flex;gap:10px;align-items:baseline}
+.go{flex:1;text-align:left;border:0;background:none;padding:0;font-weight:600}.go:hover{text-decoration:underline}
+.go small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.num{display:inline-grid;place-items:center;min-width:23px;height:23px;border-radius:12px;background:#c4202b;color:#fff;font-size:13px;font-weight:700}.minor .num{background:#7a6a1c}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 8px}
+.pair figure{margin:0}.pair canvas{width:100%;aspect-ratio:1;display:block;border-radius:4px;cursor:pointer}.pair figcaption{font-size:12px;color:var(--mute);margin-top:2px}
+.fix{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}.fix input{width:17px;height:17px;accent-color:var(--acc)}
+details{font-size:13px;color:var(--mute)}summary{cursor:pointer}
+pre{margin:6px 0 0;padding:8px;background:var(--bg);border-radius:4px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+pre .d{color:var(--bad)}pre .a{color:var(--ok)}
+#foot{padding:12px 16px;border-top:1px solid var(--line);display:grid;gap:8px}#check{font-size:14px;margin:0;color:var(--mute)}
+@media(max-width:860px){body{height:auto;min-height:100dvh}#work{display:block}#stage{height:62vh;flex:none}#side{border:0}#list{overflow:visible}}
+</style>
+</head>
+<body>
+<header>
+  <h1>NC Repair</h1><span id="fname"></span>
+  <button id="open" hidden>Open another file</button>
+  <input type="file" id="file" accept=".nc,.gcode,.cnc,.tap,.ngc,.txt" hidden>
+</header>
+<section id="start"><div id="drop">
+  <h2>Drop your NC file here</h2>
+  <p>Finds linking moves that cut through copper at milling depth and replaces them with safe moves. Your file stays on your computer.</p>
+  <button class="main" id="pick">Choose file</button>
+  <p id="msg" role="alert"></p>
+</div></section>
+<main id="work" hidden>
+  <section id="view">
+    <div id="bar">
+      <div class="seg" id="mode"><button data-m="before">Before</button><button data-m="split">Compare</button><button data-m="after">After</button></div>
+      <label>Toolpath <select id="tp"></select></label>
+      <label title="Width of the milled track at the copper surface">Cut width <input id="w" type="number" min="0.02" max="10" step="0.01"> mm</label>
+      <label><input type="checkbox" id="marks" checked style="width:auto"> Markers</label>
+    </div>
+    <div id="stage"><canvas id="cv" aria-label="Milling preview"></canvas>
+      <span class="tag" id="tagL">Before</span><span class="tag" id="tagR">After</span>
+      <button id="split" role="slider" aria-label="Before/after divider" aria-valuemin="0" aria-valuemax="100"></button>
+      <div id="zoom"><button data-z="1.5" aria-label="Zoom in">+</button><button data-z="0.667" aria-label="Zoom out">−</button><button data-z="0">Fit</button></div>
+    </div>
+  </section>
+  <aside id="side">
+    <div id="sum"><h2 id="sh" aria-live="polite"></h2><p id="sp"></p><p id="warn" hidden></p></div>
+    <ol id="list"></ol>
+    <div id="foot"><p id="check" aria-live="polite"></p>
+      <button class="main" id="save">Save repaired NC file</button>
+      <button id="png">Save before/after as image</button></div>
+  </aside>
+</main>
+<script>
+'use strict';
+const $=i=>document.getElementById(i);
+const fmt=(v,d=2)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const MAJOR=0.005, MINOR=0.0002;      // mm² of copper removed only by this move: error / borderline
+
+/* ---------- Read NC ---------- */
+const utf=s=>{try{return decodeURIComponent(escape(s))}catch{return s}};
+function parseNC(text){
+  const lines=text.split('\n'),tools={},tps=new Map(),names={},warn=new Set();
+  let stock=null,cur=null,x=0,y=0,z=0,f=0,g=0,poly=null,plunge=[],plungeF=0,safeZ=0,known=false;
+  const tp=(id,tool)=>{if(!tps.has(id))tps.set(id,{id,name:utf(names[id]?.name||'Toolpath '+id),tool:names[id]?.tool??tool,polys:[],holes:new Map()});return tps.get(id)};
+  const kv=s=>Object.fromEntries(s.split('|').slice(1).map(p=>{const i=p.indexOf('=');return[p.slice(0,i),p.slice(i+1).trim()]}));
+  const end=nextLine=>{if(poly){poly.liftNext=nextLine;if(poly.pts.length>1)cur.polys.push(poly);poly=null}};
+  let hasMarks=false,auto=0,pend=null;
+  for(let n=0;n<lines.length;n++){
+    const raw=lines[n];
+    if(raw.includes('thumbnail_image_begin')){while(n<lines.length&&!lines[n].includes('thumbnail_image_end'))n++;continue}
+    if(raw[0]===';'){
+      if(!raw.startsWith(';@MKR|'))continue;
+      const b=raw.slice(6),d=kv(b);
+      if(b.startsWith('TOOL|'))tools[d.number]=d;
+      else if(b.startsWith('TOOLPATH|'))names[d.number]={name:d.name,tool:d.tool_number};
+      else if(b.startsWith('STOCK|'))stock={w:+d.length,h:+d.width};
+      else if(b.startsWith('TOOLPATH_START|')){end(false);hasMarks=true;cur=tp(d.toolpath_number)}
+      continue;
+    }
+    const s=raw.replace(/\(.*?\)|;.*$/g,'').toUpperCase().trim();if(!s)continue;
+    const w={},gs=[];
+    for(const m of s.matchAll(/([A-Z])\s*([-+]?(?:\d+\.?\d*|\.\d+))/g)){if(m[1]==='G')gs.push(+m[2]);else w[m[1]]=+m[2]}
+    if(w.T!==undefined&&!hasMarks){end(false);cur=tp('T'+w.T+'-'+(++auto),String(w.T));cur.name='Tool '+w.T}
+    let motion=true;
+    for(const v of gs){
+      if(v<=3&&Number.isInteger(v))g=v;
+      else if(v===91)warn.add('Relative coordinates (G91) are not supported.');
+      else if(v===20)warn.add('Inch units (G20) are not supported.');
+      else if(v===18||v===19)warn.add('Arcs outside the XY plane (G18/G19) are not supported.');
+      else if(v>=80&&v<90&&v!==80)warn.add('Drilling cycles (G81–G89) are not supported.');
+      else if(v===28||v===53||v===92||v===10)motion=false;
+    }
+    if(w.F!==undefined)f=w.F;
+    if(!motion){end(false);continue}
+    if(w.X===undefined&&w.Y===undefined&&w.Z===undefined)continue;
+    if(!cur)cur=tp('1');
+    const X=w.X??x,Y=w.Y??y,Z=w.Z??z,xy=X!==x||Y!==y;
+    if(xy&&Z<0&&z<0&&g>0){if(pend)cur.holes.delete(pend);pend=null}
+    else if(xy)pend=null;
+    else if(g>0&&Z<0&&Z<z){const k=X+' '+Y;if(!cur.holes.has(k)&&!poly){cur.holes.set(k,{x:X,y:Y});pend=k}}
+    if(g>0&&Z<0&&z<0){
+      if(!poly)poly={pts:[{x,y}],segs:[],plunge,plungeF,safeZ,plungeZ:z};
+      const add=(a,b,arc)=>{const p=poly.pts[poly.pts.length-1];if(p.x===a&&p.y===b)return;
+        poly.pts.push({x:a,y:b});poly.segs.push({line:n,z:Z,f,arc,flat:Z===z,plain:Object.keys(w).every(k=>k==='X'||k==='Y')})};
+      if(g===1)add(X,Y,false);
+      else{const cx=x+(w.I||0),cy=y+(w.J||0),r=Math.hypot(x-cx,y-cy);
+        if(w.R!==undefined&&w.I===undefined&&w.J===undefined)warn.add('Arcs given by radius (R) are not supported.');
+        let a0=Math.atan2(y-cy,x-cx),a1=Math.atan2(Y-cy,X-cx),da=a1-a0;
+        if(g===2&&da>=-1e-9)da-=2*Math.PI;if(g===3&&da<=1e-9)da+=2*Math.PI;
+        const k=Math.max(2,Math.ceil(Math.abs(da)*Math.max(r,.1)/.1));
+        for(let i=1;i<k;i++)add(cx+r*Math.cos(a0+da*i/k),cy+r*Math.sin(a0+da*i/k),true);add(X,Y,true)}
+    }else{
+      end(g===0&&Z>0&&!xy);
+      if(Z>0&&g===0&&Z>=z){safeZ=Z;plunge=[]}
+      if(g===1&&Z<z){if(xy)plunge=null;else if(plunge)plunge.push(raw.replace(/\r$/,''));plungeF=f}
+      else if(xy||Z>z)plunge=[];
+    }
+    x=X;y=Y;z=Z;known=true;
+  }
+  end(false);
+  const list=[...tps.values()].filter(t=>t.polys.length||t.holes.size);
+  const base=list.find(t=>t.polys.length&&/engrav/i.test(tools[t.tool]?.type||''));
+  for(const t of list){
+    t.holes=[...t.holes.values()];t.num=hasMarks?'#'+t.id+' ':'';
+    const d=tools[t.tool]||{};
+    t.w=(/engrav/i.test(d.type||'')?+d.tipdiameter:+d.diameter)||0.2;
+    let a=[1e9,1e9,-1e9,-1e9];
+    for(const p of t.polys){let b=[1e9,1e9,-1e9,-1e9];
+      for(const q of p.pts){if(q.x<b[0])b[0]=q.x;if(q.y<b[1])b[1]=q.y;if(q.x>b[2])b[2]=q.x;if(q.y>b[3])b[3]=q.y}
+      p.bb=b;a=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]}
+    for(const q of t.holes)a=[Math.min(a[0],q.x),Math.min(a[1],q.y),Math.max(a[2],q.x),Math.max(a[3],q.y)];
+    t.bb=a;if(!t.polys.length&&base)t.under=base; // show drill paths on top of the copper image so their position on the pads is visible
+  }
+  return{lines,tps:list,stock,warn:[...warn]};
+}
+
+/* ---------- Find errors ---------- */
+// Pocketing paths consist of closed rings. Whatever lies between two rings is a linking move.
+// 1 = ring closes exactly, 2 = final move back to the start, 3 = ring closes only roughly (arc fitting swallows corner points)
+function markLinks(p,w){
+  const P=p.pts,N=P.length,l=new Uint8Array(N-1),ok=i=>!p.segs[i].arc&&p.segs[i].flat,at=new Map();
+  P.forEach((q,i)=>{const k=q.x+' '+q.y,a=at.get(k);a?a.push(i):at.set(k,[i])});
+  for(let i=0;i<N-1;){
+    const j=at.get(P[i].x+' '+P[i].y).find(k=>k>=i+2);
+    if(j===undefined){i++;continue}
+    i=j;if(i<N-1){if(ok(i))l[i]=1;i++}
+  }
+  const z=N-2;
+  if(z>1&&!l[z]&&ok(z)&&P[N-1].x===P[0].x&&P[N-1].y===P[0].y)l[z]=2;
+  for(let k=3;k<N-1;k++){
+    if(l[k]||!ok(k)||Math.hypot(P[k+1].x-P[k].x,P[k+1].y-P[k].y)<1.5*w)continue;
+    const v=P[k];let b=k-1;while(b>=0&&Math.hypot(P[b].x-v.x,P[b].y-v.y)<=.75*w)b--;
+    for(let j=b-1;j>=0;j--){if(l[j])continue;const a=P[j],c=P[j+1],dx=c.x-a.x,dy=c.y-a.y,d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,((v.x-a.x)*dx+(v.y-a.y)*dy)/d)):0;
+      if(Math.hypot(v.x-a.x-t*dx,v.y-a.y-t*dy)<=.15*w){l[k]=3;break}}
+  }
+  return l;
+}
+function analyse(t){
+  const C=Math.max(1,t.w),R=t.w/2,S=[],SL=[],grid=new Map(),links=[];
+  const key=(a,b)=>a*100003+b;
+  t.polys.forEach((p,pi)=>{const l=markLinks(p,t.w);
+    for(let i=0;i<l.length;i++){const a=p.pts[i],b=p.pts[i+1];
+      if(l[i])links.push({pi,i,a,b,kind:l[i]});
+      if(l[i]!==1){const id=S.push([a.x,a.y,b.x,b.y])-1,L=Math.hypot(b.x-a.x,b.y-a.y)||1e-9;
+        const x0=Math.floor((Math.min(a.x,b.x)-R)/C),x1=Math.floor((Math.max(a.x,b.x)+R)/C),y0=Math.floor((Math.min(a.y,b.y)-R)/C),y1=Math.floor((Math.max(a.y,b.y)+R)/C);
+        for(let u=x0;u<=x1;u++)for(let v=y0;v<=y1;v++){
+          if((x1-x0)&&(y1-y0)){const d=Math.abs((b.x-a.x)*(a.y-(v+.5)*C)-(a.x-(u+.5)*C)*(b.y-a.y))/L;if(d>C*.7072+R)continue}
+          const k=key(u,v),c=grid.get(k);c?c.push(id):grid.set(k,[id])}SL[id]=p.segs[i].line;if(l[i])links[links.length-1].id=id}}});
+  const near=(x,y)=>grid.get(key(Math.floor(x/C),Math.floor(y/C)))||[];
+  const o=(ax,ay,bx,by,cx,cy)=>(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+  const crossings=(a,b,skip)=>{const L=Math.hypot(b.x-a.x,b.y-a.y),seen=new Set();let X=0;
+    for(let s=0,m=Math.ceil(L/(C/4))+1;s<=m;s++)for(const id of near(a.x+(b.x-a.x)*s/m,a.y+(b.y-a.y)*s/m)){
+      if(seen.has(id))continue;seen.add(id);const q=S[id];if(!q||id===skip)continue;
+      if(o(a.x,a.y,b.x,b.y,q[0],q[1])*o(a.x,a.y,b.x,b.y,q[2],q[3])<-1e-12&&o(q[0],q[1],q[2],q[3],a.x,a.y)*o(q[0],q[1],q[2],q[3],b.x,b.y)<-1e-12)X++}
+    return X};
+  // Suspected links (2, 3) only count if they really cross other paths; otherwise they stay regular milling paths
+  for(const k of links)k.X=crossings(k.a,k.b,k.id);
+  const real=links.filter(k=>k.kind===1?k.X>0:k.X>=2);
+  for(const k of real)if(k.id!==undefined)S[k.id]=null;
+  const out=[],st=t.w<=.5?.01:t.w/50;
+  for(const k of real){
+    const{a,b,X}=k,L=Math.hypot(b.x-a.x,b.y-a.y);
+    const ux=(b.x-a.x)/L,uy=(b.y-a.y)/L,hit=[];let bb=[1e9,1e9,-1e9,-1e9];
+    // Raster across the milled track; hit = material no other path removes
+    for(let gy=Math.floor((Math.min(a.y,b.y)-R)/st);gy*st<=Math.max(a.y,b.y)+R;gy++){
+      const Y=(gy+.5)*st;let x0=Math.min(a.x,b.x)-R,x1=Math.max(a.x,b.x)+R;
+      if(Math.abs(uy)>1e-6){const c=a.x+(Y-a.y)*ux/uy,h=R/Math.abs(uy)+st;x0=Math.max(x0,c-h);x1=Math.min(x1,c+h)}
+      for(let gx=Math.floor(x0/st);gx*st<=x1;gx++){const PX=(gx+.5)*st;
+        const tt=Math.max(0,Math.min(L,(PX-a.x)*ux+(Y-a.y)*uy));if(Math.hypot(PX-a.x-tt*ux,Y-a.y-tt*uy)>R)continue;
+        let free=true;
+        for(const id of near(PX,Y)){const q=S[id];if(!q)continue;const dx=q[2]-q[0],dy=q[3]-q[1],d2=dx*dx+dy*dy,v=d2?Math.max(0,Math.min(1,((PX-q[0])*dx+(Y-q[1])*dy)/d2)):0,ex=PX-q[0]-v*dx,ey=Y-q[1]-v*dy;if(ex*ex+ey*ey<=R*R){free=false;break}}
+        if(free){hit.push(gx*st,gy*st);bb=[Math.min(bb[0],PX),Math.min(bb[1],Y),Math.max(bb[2],PX),Math.max(bb[3],Y)]}}}
+    const area=hit.length/2*st*st;if(area<MINOR)continue;
+    const p=t.polys[k.pi],red=new Path2D();
+    for(let i=0;i<hit.length;){let j=i+2;while(j<hit.length&&hit[j+1]===hit[i+1]&&hit[j]-hit[j-2]<st*1.5)j+=2;red.rect(hit[i],hit[i+1],hit[j-2]-hit[i]+st,st);i=j}
+    out.push({t,p,i:k.i,line:p.segs[k.i].line,a,b,area,red,st,bb,len:L,major:area>=MAJOR,fix:area>=MAJOR,last:k.i===p.segs.length-1});
+  }
+  // Safety net: paths that cross many others but were not recognised as linking moves
+  const odd=new Set();
+  S.forEach((q,id)=>{if(q&&Math.hypot(q[2]-q[0],q[3]-q[1])>3*t.w&&crossings({x:q[0],y:q[1]},{x:q[2],y:q[3]},id)>=3)odd.add(SL[id]+1)});
+  t.odd=[...odd];
+  return out.sort((a,b)=>b.area-a.area);
+}
+
+/* ---------- Repair ---------- */
+const num=v=>String(+v.toFixed(4));
+function patch(e,lines){
+  const s=e.p.segs[e.i],del=e.last&&e.p.liftNext&&s.plain;
+  const safe=e.p.safeZ>0?e.p.safeZ:3,p=e.p;
+  if(del){ // only drop the line if the next move states both X and Y itself, before any new plunge
+    let full=true;for(let n=s.line+1;n<lines.length;n++){const r=lines[n].replace(/\(.*?\)|;.*$/g,'');if(/G28|M0?2|M30/.test(r))break;const x=/X/i.test(r),y=/Y/i.test(r);if(x||y){full=x&&y;break}if(/Z/i.test(r)&&!/G0+(?!\d)/i.test(r)){full=false;break}}
+    return{line:s.line,add:full?[]:['G0 Z'+num(safe),'G0 X'+num(e.b.x)+' Y'+num(e.b.y)],next:null};
+  }
+  const dive=p.plunge&&p.plunge.length&&p.plungeZ===s.z?p.plunge:['G1 Z'+num(s.z)+' F'+num(p.plungeF||100)];
+  const add=['G0 Z'+num(safe),'G0 X'+num(e.b.x)+' Y'+num(e.b.y),...dive];
+  // after plunging, continue at the previous feed rate
+  let next=null;
+  if(!e.last){const ns=p.segs[e.i+1],n=ns.line,r=lines[n].replace(/\r$/,'');
+    if(n!==s.line&&!/F/i.test(r.replace(/;.*$/,'')))next={line:n,f:' F'+num(s.f)}}
+  return{line:s.line,add,next};
+}
+function buildText(nc,errs){
+  const L=nc.lines.slice(),drop=new Map(),feed=new Map();
+  for(const e of errs)if(e.fix){const p=patch(e,nc.lines);drop.set(p.line,p.add);if(p.next)feed.set(p.next.line,p.next.f)}
+  const out=[];
+  for(let n=0;n<L.length;n++){
+    const cr=L[n].endsWith('\r')?'\r':'';
+    if(drop.has(n)){for(const a of drop.get(n))out.push(a+cr);continue}
+    if(feed.has(n)){const b=L[n].replace(/\r$/,''),c=b.search(/[;(]/);out.push((c<0?b:b.slice(0,c).trimEnd())+feed.get(n)+(c<0?'':' '+b.slice(c))+cr);continue}
+    out.push(L[n]);
+  }
+  return out.join('\n');
+}
+
+/* ---------- Draw ---------- */
+const COP=['#d58d61','#c4753f','#b9683a','#cd8253'],CUT='#123f26',OUT='#0a2617'; // bare copper, milled board, surroundings
+let nc=null,errs=[],tp=null,sel=null,mode='split',view={x:0,y:0,k:1},splitX=.5,fileName='',busy=0;
+function paths(t){
+  for(const p of t.polys){
+    const f=new Set(errs.filter(e=>e.p===p&&e.fix).map(e=>e.i)),mk=skip=>{const d=new Path2D();d.moveTo(p.pts[0].x,p.pts[0].y);
+      for(let i=1;i<p.pts.length;i++)skip.has(i-1)?d.moveTo(p.pts[i].x,p.pts[i].y):d.lineTo(p.pts[i].x,p.pts[i].y);return d};
+    p.before??=mk(new Set());p.after=f.size?mk(f):p.before;
+  }
+}
+function scene(c,W,H,v,state,t,showHit=true){
+  c.setTransform(1,0,0,1,0,0);c.fillStyle=OUT;c.fillRect(0,0,W,H);
+  c.setTransform(v.k,0,0,-v.k,W/2-v.x*v.k,H/2+v.y*v.k);
+  const u=t.under||t,s=nc.stock,b=u.bb,ok=s&&b[0]>=-1&&b[1]>=-1&&b[2]<=s.w+1&&b[3]<=s.h+1;
+  const q=ok?[0,0,s.w,s.h]:[b[0]-5,b[1]-5,b[2]-b[0]+10,b[3]-b[1]+10],gr=c.createLinearGradient(q[0],q[1]+q[3],q[0]+q[2],q[1]);
+  COP.forEach((k,i)=>gr.addColorStop(i/(COP.length-1),k));c.fillStyle=gr;c.fillRect(...q);
+  c.strokeStyle=CUT;c.lineWidth=u.w;c.lineCap=c.lineJoin='round';
+  const x0=v.x-W/2/v.k-u.w,x1=v.x+W/2/v.k+u.w,y0=v.y-H/2/v.k-u.w,y1=v.y+H/2/v.k+u.w;
+  for(const p of u.polys)if(p.bb[0]<x1&&p.bb[2]>x0&&p.bb[1]<y1&&p.bb[3]>y0)c.stroke(p[state]);
+  if(t.holes.length){c.beginPath();for(const q of t.holes){c.moveTo(q.x+t.w/2,q.y);c.arc(q.x,q.y,t.w/2,0,7)}c.fillStyle='#05100a';c.fill();c.strokeStyle='#ffe9d6';c.lineWidth=1.5*dpr/v.k;c.stroke()}
+  if(showHit)for(const e of errs)if(e.t===t&&(state==='before'||!e.fix)){c.fillStyle=c.strokeStyle='#ff1f3d';c.lineWidth=e.st*.3;c.fill(e.red);c.stroke(e.red)}
+}
+const cv=$('cv'),cx=cv.getContext('2d');let layers={},layV=null,timer=0,W=0,H=0,dpr=1;
+function rebuild(){
+  timer=0;if(!tp||!W)return;const m=$('marks').checked;
+  for(const s of mode==='split'?['before','after']:[mode]){const l=layers[s]??=document.createElement('canvas');if(l.width!==W||l.height!==H){l.width=W;l.height=H}
+    scene(l.getContext('2d'),W,H,view,s,tp,m)}
+  layV={...view};compose();
+}
+function compose(){
+  if(!layV)return;const r=view.k/layV.k,dx=W/2+(layV.x-view.x)*view.k-W/2*r,dy=H/2-(layV.y-view.y)*view.k-H/2*r,sx=splitX*W;
+  cx.setTransform(1,0,0,1,0,0);cx.fillStyle=OUT;cx.fillRect(0,0,W,H);
+  const put=(s,a,b)=>{if(!layers[s])return;cx.save();cx.beginPath();cx.rect(a,0,b-a,H);cx.clip();cx.drawImage(layers[s],dx,dy,W*r,H*r);if($('marks').checked)pins(s);cx.restore()};
+  if(mode==='split'){put('before',0,sx);put('after',sx,W)}else put(mode,0,W);
+}
+const mid=e=>[(e.bb[0]+e.bb[2])/2,(e.bb[1]+e.bb[3])/2];
+function pinPos(e){const[m,n]=mid(e);return{x:W/2+(m-view.x)*view.k,y:H/2-(n-view.y)*view.k,r:Math.min(e===sel?1e9:15*dpr,Math.max(13*dpr,Math.hypot(e.bb[2]-e.bb[0],e.bb[3]-e.bb[1])/2*view.k+8*dpr))}}
+function pins(state){
+  errs.forEach((e,i)=>{if(e.t!==tp)return;const p=pinPos(e),good=state==='after'&&e.fix,col=good?'#0f7a3f':e.major?'#d01f2b':'#7a6a1c';
+    cx.lineWidth=(e===sel?5:3.5)*dpr;cx.strokeStyle='#fff';cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.stroke();
+    cx.lineWidth=(e===sel?3:1.8)*dpr;cx.strokeStyle=col;cx.stroke();
+    const a=p.x+p.r*.71,b=p.y-p.r*.71;cx.beginPath();cx.arc(a,b,10*dpr,0,7);cx.fillStyle=col;cx.fill();cx.lineWidth=1.5*dpr;cx.strokeStyle='#fff';cx.stroke();
+    cx.fillStyle='#fff';cx.font=`700 ${12*dpr}px system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(good?'✓':i+1,a,b+.5*dpr)});
+}
+const later=()=>{compose();clearTimeout(timer);timer=setTimeout(rebuild,90)};
+function fit(){const b=(tp.under||tp).bb;view={x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,k:Math.min(W/(b[2]-b[0]+8),H/(b[3]-b[1]+8))}}
+function size(){const r=$('stage').getBoundingClientRect(),nd=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*nd),h=Math.round(r.height*nd);if(!w||!h||(w===W&&h===H))return;
+  const first=!W;view.k*=nd/dpr;dpr=nd;W=cv.width=w;H=cv.height=h;if(tp){if(first)fit();rebuild()}}
+function focusView(e,w,h){const[m,n]=mid(e),s=Math.max(tp.w*16,(e.bb[2]-e.bb[0])*1.9,(e.bb[3]-e.bb[1])*1.9);return{x:m,y:n,k:Math.min(w,h)/s}}
+function thumb(c,e,state){scene(c.getContext('2d'),c.width,c.height,(()=>{const[m,n]=mid(e),s=Math.max(e.t.w*14,(e.bb[2]-e.bb[0])*1.8,(e.bb[3]-e.bb[1])*1.8);return{x:m,y:n,k:c.width/s}})(),state,e.t)}
+
+/* ---------- User interface ---------- */
+function setMode(m){mode=m;for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.m===m);
+  $('split').hidden=m!=='split';$('tagL').hidden=m==='after';$('tagR').hidden=m==='before';placeSplit();rebuild()}
+function placeSplit(){$('split').style.left=splitX*100+'%';$('split').setAttribute('aria-valuenow',Math.round(splitX*100))}
+function select(e){sel=e;if(mode==='before'&&!touched)setMode('split');if(e.t!==tp)setTp(e.t,false);view=focusView(e,W,H);rebuild();[...$('list').children].forEach((l,i)=>l.classList.toggle('on',errs[i]===e))}
+function setTp(t,f=true){tp=t;$('tp').value=nc.tps.indexOf(t);$('w').value=t.w;paths(t);if(f&&W)fit()}
+const el=(t,p={},...k)=>{const n=Object.assign(document.createElement(t),p);n.append(...k);return n};
+function drawList(){
+  const list=$('list');list.replaceChildren();
+  errs.forEach((e,i)=>{
+    const box=el('input',{type:'checkbox',checked:e.fix}),[m,n]=mid(e),A=el('canvas',{width:320,height:320}),B=el('canvas',{width:320,height:320});
+    const go=el('button',{className:'go'},el('span',{className:'num',textContent:i+1}),' '+(e.major?'Cuts copper':'Borderline, only grazes'),el('small',{textContent:`X ${fmt(m)}  Y ${fmt(n)} · ${fmt(e.area,e.major?2:4)} mm² · ${e.t.name}`}));
+    go.onclick=()=>select(e);A.onclick=B.onclick=()=>select(e);
+    box.onchange=()=>{e.fix=box.checked;paths(e.t);thumb(B,e,'after');rebuild();update()};
+    const p=patch(e,nc.lines),pre=el('pre'),row=(c,s)=>pre.append(el('span',{className:c,textContent:s+'\n'}));
+    row('d',`- ${nc.lines[p.line].trim()}`);p.add.forEach(a=>row('a','+ '+a));
+    if(p.next){row('d','- '+nc.lines[p.next.line].trim());row('a','+ '+nc.lines[p.next.line].trim()+p.next.f)}
+    list.append(el('li',{className:e.major?'':'minor'},el('div',{className:'top'},go,el('label',{className:'fix'},box,'repair')),
+      el('div',{className:'pair'},el('figure',{},A,el('figcaption',{textContent:'Before'})),el('figure',{},B,el('figcaption',{textContent:'After'}))),
+      el('details',{},el('summary',{textContent:`Change in line ${p.line+1}`+(p.add.length?' (lift and plunge again)':' (remove return move)')}),pre)));
+    thumb(A,e,'before');thumb(B,e,'after');
+  });
+}
+let chk=0,touched=false; // touched: view was chosen by hand
+function update(){
+  const M=errs.filter(e=>e.major).length,m=errs.length-M,n=errs.filter(e=>e.fix).length;
+  $('sh').textContent=M?`${M} ${M===1?'error':'errors'} found`:'No errors found';
+  $('sp').textContent=(M?'Red is copper that would be milled away by mistake.':'No linking move cuts through copper.')+(m?` Plus ${m===1?'one borderline case':m+' borderline cases'} below ${fmt(MAJOR,3)} mm², not repaired by default.`:'');
+  const bad=nc.warn.length>0,odd=nc.tps.flatMap(t=>(t.odd||[]).map(n=>n)),oc=odd.length;$('warn').hidden=!bad&&!oc;
+  $('warn').textContent=(bad?nc.warn.join(' ')+' Saving is disabled for this reason. ':'')+(oc?`${oc} unexplained ${oc===1?'crossing':'crossings'}, please check in the preview: ${oc===1?'line':'lines'} ${odd.slice(0,8).join(', ')}${oc>8?' …':''}.`:'');
+  $('save').disabled=true;$('png').disabled=!errs.length;clearTimeout(chk);
+  if(!n||bad){$('check').textContent=bad?'':'No repairs selected.';return}
+  $('check').textContent='Checking the result …';
+  chk=setTimeout(()=>{ // re-read the whole output and check it again
+    const r=parseNC(buildText(nc,errs));r.tps.forEach(t=>{const o=nc.tps.find(q=>q.id===t.id);if(o)t.w=o.w});
+    const rest=r.tps.flatMap(analyse).filter(e=>e.major).length,want=errs.filter(e=>e.major&&!e.fix).length,ok=rest===want;
+    $('check').textContent=ok?`Checked: ${n} ${n===1?'spot':'spots'} repaired, ${rest} ${rest===1?'error':'errors'} left.`:`Warning: ${rest} ${rest===1?'error remains':'errors remain'} after the repair. Saving is disabled.`;
+    $('save').disabled=!ok},60);
+}
+function run(keep){
+  errs=nc.tps.flatMap(analyse).sort((a,b)=>b.area-a.area);sel=null;nc.tps.forEach(paths);
+  if(!keep){const t=errs[0]?.t||nc.tps.reduce((a,b)=>b.polys.length>a.polys.length?b:a);setTp(t)}
+  drawList();rebuild();update();
+}
+async function load(file){
+  $('msg').textContent='';const fail=m=>{$('work').hidden=true;$('start').hidden=false;$('msg').textContent=m};
+  try{
+    const u=new Uint8Array(await file.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+    const r=parseNC(s);
+    if(!r.tps.length)return fail('No milling paths below Z0 were found in this file.');
+    nc=r;fileName=file.name;W=0;$('fname').textContent=file.name;$('open').hidden=false;$('start').hidden=true;$('work').hidden=false;
+    $('tp').replaceChildren(...r.tps.map((t,i)=>el('option',{value:i,textContent:t.num+t.name+(t.polys.length?'':` (${t.holes.length} ${t.holes.length===1?'hole':'holes'})`)})));
+    touched=false;setMode('before');size();run(false);if(W){fit();rebuild()}
+  }catch(e){console.error(e);fail('The file could not be read: '+e.message)}
+}
+const dl=(b,n)=>{const a=el('a',{href:URL.createObjectURL(b),download:n});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+const base=()=>fileName.replace(/\.[^.]+$/,'');
+$('save').onclick=()=>{const s=buildText(nc,errs),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);dl(new Blob([u]),base()+'_repaired'+(fileName.match(/\.[^.]+$/)?.[0]||'.nc'))};
+$('png').onclick=()=>{
+  const S=440,P=20,T=34,cols=Math.min(errs.length,errs.length>4?2:1),rows=Math.ceil(errs.length/cols),cw=2*S+3*P,rh=S+T+P,c=el('canvas',{width:cw*cols,height:rh*rows+P}),x=c.getContext('2d'),q=el('canvas',{width:S,height:S});
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  errs.forEach((e,i)=>{const ox=(i%cols)*cw+P,oy=Math.floor(i/cols)*rh+P,[m,n]=mid(e);x.fillStyle='#17211d';x.font='600 17px system-ui,sans-serif';
+    x.fillText(`${i+1}  Before  (X ${fmt(m)}  Y ${fmt(n)})`,ox,oy+18);x.fillText(e.fix?'After':'After (not repaired)',ox+S+P,oy+18);
+    thumb(q,e,'before');x.drawImage(q,ox,oy+T-4);thumb(q,e,'after');x.drawImage(q,ox+S+P,oy+T-4)});
+  c.toBlob(b=>dl(b,base()+'_before_after.png'))};
+$('pick').onclick=$('open').onclick=()=>$('file').click();
+$('file').onchange=e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])});
+$('mode').onclick=e=>{if(e.target.dataset.m){touched=true;setMode(e.target.dataset.m)}};
+$('tp').onchange=e=>{setTp(nc.tps[e.target.value]);rebuild()};
+$('w').onchange=e=>{const v=+e.target.value;if(!(v>=.02&&v<=10)){e.target.value=tp.w;return}tp.w=v;run(true)};
+$('marks').onchange=rebuild;
+$('zoom').onclick=e=>{const z=e.target.dataset.z;if(z===undefined)return;+z?view.k*=+z:fit();rebuild()};
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr]};
+const zoomAt=(px,py,f)=>{f=Math.max(.5/view.k,Math.min(4000/view.k,f));const X=view.x+(px-W/2)/view.k,Y=view.y-(py-H/2)/view.k;view.k*=f;view.x=X-(px-W/2)/view.k;view.y=Y+(py-H/2)/view.k};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(...pos(e),Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)));later()},{passive:false});
+const ptr=new Map();let moved=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,pos(e));if(ptr.size===1)moved=0;cv.style.cursor='grabbing'};
+cv.onpointermove=e=>{const o=ptr.get(e.pointerId);if(!o)return;const n=pos(e);
+  if(ptr.size===2){const q=[...ptr].find(([i])=>i!==e.pointerId)[1];zoomAt((n[0]+q[0])/2,(n[1]+q[1])/2,Math.hypot(n[0]-q[0],n[1]-q[1])/(Math.hypot(o[0]-q[0],o[1]-q[1])||1));moved=99}
+  else{view.x-=(n[0]-o[0])/view.k;view.y+=(n[1]-o[1])/view.k;moved+=Math.hypot(n[0]-o[0],n[1]-o[1])}
+  ptr.set(e.pointerId,n);later()};
+cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);cv.style.cursor='';if(e.type==='pointerup'&&moved<5*dpr&&$('marks').checked){const[x,y]=pos(e),h=errs.find(q=>{if(q.t!==tp)return false;const p=pinPos(q);return Math.hypot(x-p.x,y-p.y)<p.r+10*dpr});
+  if(h){select(h);$('list').children[errs.indexOf(h)].scrollIntoView({block:'nearest'})}}};
+const sp=$('split');sp.onpointerdown=e=>{sp.setPointerCapture(e.pointerId)};
+sp.onpointermove=e=>{if(!sp.hasPointerCapture(e.pointerId))return;const r=cv.getBoundingClientRect();splitX=Math.max(.02,Math.min(.98,(e.clientX-r.left)/r.width));placeSplit();compose()};
+sp.onkeydown=e=>{const d={ArrowLeft:-.02,ArrowRight:.02}[e.key];if(d){splitX=Math.max(.02,Math.min(.98,splitX+d));placeSplit();compose();e.preventDefault()}};
+new ResizeObserver(size).observe($('stage'));setMode('split');
+</script>
+</body>
+</html>

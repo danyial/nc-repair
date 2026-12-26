@@ -1,0 +1,12 @@
+{
+  "name": "nc-repair",
+  "private": true,
+  "license": "MIT",
+  "description": "Browser tests for nc-repair.html. The tool itself has no dependencies.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
