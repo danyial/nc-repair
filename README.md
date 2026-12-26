@@ -6,9 +6,11 @@ When MakeraStudio clears copper, it mills nested rings and connects them with sh
 these moves stay at milling depth and run straight across traces or pads. NC Repair shows each of them and
 takes it out of the file.
 
-![Close-up of the same traces before and after the repair. Before, red marks show where linking moves cut through the traces; after, the traces are intact.](docs/before-after.png)
+![Before: eight parallel traces, each sliced lengthwise by a red mark. After: all traces intact.](docs/before-after.png)
 
-*Red: copper that the linking moves would mill away, cutting the traces.*
+![Before: a red mark cuts through a trace right where it meets its pad. After: the connection is intact.](docs/before-after-2.png)
+
+*Two spots from a real MakeraStudio export. Red: copper that the linking moves would mill away.*
 
 It is a single HTML file. It runs in your browser, works offline and does not upload anything.
 
@@ -18,7 +20,7 @@ It is a single HTML file. It runs in your browser, works offline and does not up
 
 ## Usage
 
-![NC Repair with a demo board: the preview compares before and after, the list on the right shows each error with a repair checkbox.](docs/screenshot.png)
+![NC Repair with a real board, 12 errors found: the preview compares before and after, the list on the right shows each error with a repair checkbox.](docs/screenshot.png)
 
 1. Open <https://danyial.github.io/nc-repair/>, or download `nc-repair.html` and open it in a current desktop browser.
 2. Drop your NC file onto the page, or click **Choose file**.
